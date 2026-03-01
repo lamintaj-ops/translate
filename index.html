@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Voice Translation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Tahoma', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            padding: 50px;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                max-width: 800px;
+                padding: 40px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                max-width: 100%;
+                padding: 30px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .big-emoji {
+            font-size: 64px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 36px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #888;
+            margin-bottom: 15px;
+            font-size: 18px;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            .big-emoji {
+                font-size: 48px;
+            }
+            h1 {
+                font-size: 28px;
+            }
+            .subtitle {
+                font-size: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .big-emoji {
+                font-size: 40px;
+            }
+            h1 {
+                font-size: 24px;
+            }
+            .subtitle {
+                font-size: 14px;
+            }
+        }
+
+        .step-counter {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .instructions {
+            background: #f0f7ff;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            font-size: 16px;
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+
+        .instructions strong {
+            color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .instructions {
+                padding: 15px;
+                font-size: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .instructions {
+                padding: 12px;
+                font-size: 14px;
+            }
+        }
+
+        .form-wrapper {
+            background: #f9f9f9;
+            padding: 35px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 28px;
+        }
+
+        @media (max-width: 768px) {
+            .form-wrapper {
+                padding: 25px;
+            }
+            .form-group {
+                margin-bottom: 22px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .form-wrapper {
+                padding: 20px;
+            }
+            .form-group {
+                margin-bottom: 18px;
+            }
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 12px;
+            color: #333;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .label-icon {
+            margin-right: 6px;
+        }
+
+        .helper-text {
+            display: block;
+            color: #888;
+            font-size: 14px;
+            margin-top: 8px;
+            padding: 10px;
+            background: #fff;
+            border-radius: 6px;
+            border-left: 3px solid #ffb84d;
+        }
+
+        @media (max-width: 768px) {
+            label {
+                font-size: 15px;
+            }
+            .helper-text {
+                font-size: 13px;
+                padding: 8px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            label {
+                font-size: 14px;
+                margin-bottom: 10px;
+            }
+            .helper-text {
+                font-size: 12px;
+            }
+        }
+
+        input[type="url"],
+        select {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        input[type="url"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+            background: white;
+        }
+
+        input[type="url"]::placeholder {
+            color: #bbb;
+        }
+
+        @media (max-width: 768px) {
+            input[type="url"],
+            select {
+                padding: 14px;
+                font-size: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            input[type="url"],
+            select {
+                padding: 12px;
+                font-size: 14px;
+            }
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 18px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: none;
+        }
+
+        @media (max-width: 768px) {
+            button {
+                padding: 16px;
+                font-size: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .button-group {
+                flex-direction: column;
+                gap: 10px;
+            }
+            button {
+                padding: 14px;
+                font-size: 15px;
+            }
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 18px;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 480px) {
+            .btn-submit {
+                font-size: 16px;
+            }
+        }
+
+        .btn-clear {
+            background: #e8e8e8;
+            color: #333;
+        }
+
+        .btn-clear:hover:not(:disabled) {
+            background: #d5d5d5;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 10px;
+            display: none;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+            display: block;
+        }
+
+        .status.loading {
+            background: #cce5ff;
+            color: #004085;
+            border: 2px solid #b8daff;
+            display: block;
+        }
+
+        .status.info {
+            background: #e2e3e5;
+            color: #383d41;
+            border: 2px solid #d6d8db;
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .status {
+                font-size: 15px;
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .status {
+                font-size: 14px;
+                padding: 14px;
+            }
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top-color: currentColor;
+            animation: spin 0.8s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @media (max-width: 480px) {
+            .loading-spinner {
+                width: 16px;
+                height: 16px;
+                border: 2px solid rgba(0, 0, 0, 0.1);
+            }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .response-box {
+            margin-top: 20px;
+            padding: 18px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            display: none;
+            max-height: 600px;
+            overflow-y: auto;
+            border: 2px solid #ddd;
+        }
+
+        .response-box.show {
+            display: block;
+        }
+
+        .response-box-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .response-box pre {
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #555;
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+        }
+
+        .videos-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .video-item {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .video-item video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .video-info {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .video-label {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .copy-link-btn {
+            background: #e8e8e8;
+            color: #333;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            margin-right: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .copy-link-btn:hover {
+            background: #d5d5d5;
+        }
+
+        .video-url {
+            color: #666;
+            font-size: 12px;
+            margin-top: 8px;
+            word-break: break-all;
+            padding: 8px;
+            background: #f9f9f9;
+            border-radius: 6px;
+        }
+
+        @media (max-width: 768px) {
+            .videos-container {
+                gap: 15px;
+            }
+            .video-info {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .download-btn {
+                width: 100%;
+                margin-top: 10px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .response-box {
+                padding: 16px;
+                max-height: 300px;
+            }
+            .response-box pre {
+                font-size: 13px;
+                padding: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .response-box {
+                padding: 14px;
+                max-height: 250px;
+            }
+            .response-box-title {
+                font-size: 14px;
+            }
+            .response-box pre {
+                font-size: 12px;
+                padding: 8px;
+            }
+        }
+
+        .success-emoji {
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="big-emoji">🎬</div>
+            <h1>Translate Video Voice</h1>
+            <p class="subtitle">Simple and easy to use - Just a few steps</p>
+        </div>
+
+        <div class="instructions">
+            <strong>📖 How to Use:</strong><br>
+            Paste your video link with audio, select the target language, and click the start button. That's it!
+        </div>
+
+        <form id="translationForm">
+            <div class="form-wrapper">
+                <!-- Step 1: Video URL -->
+                <div class="form-group">
+                    <span class="step-counter">Step 1</span>
+                    <label for="videoUrl">
+                        <span class="label-icon">📹</span>
+                        Your Video Link
+                    </label>
+                    <input 
+                        type="url" 
+                        id="videoUrl" 
+                        name="video_url" 
+                        placeholder="Example: https://example.com/video.mp4" 
+                        required
+                    >
+                    <span class="helper-text">
+                        💡 Paste a video or audio file link with spoken words
+                    </span>
+                </div>
+
+                <!-- Step 2: Language Selection -->
+                <div class="form-group">
+                    <span class="step-counter">Step 2</span>
+                    <label>
+                        <span class="label-icon">🌍</span>
+                        Which languages do you want? (Select multiple)
+                    </label>
+                    <div id="languagesContainer" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="Hindi" style="margin-right: 8px;"> 🇮🇳 Hindi
+                        </label>
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="Tamil" style="margin-right: 8px;"> 🇮🇳 Tamil
+                        </label>
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="Telugu" style="margin-right: 8px;"> 🇮🇳 Telugu
+                        </label>
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="Kannada" style="margin-right: 8px;"> 🇮🇳 Kannada
+                        </label>
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="Malayalam" style="margin-right: 8px;"> 🇮🇳 Malayalam
+                        </label>
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="Marathi" style="margin-right: 8px;"> 🇮🇳 Marathi
+                        </label>
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="Gujarati" style="margin-right: 8px;"> 🇮🇳 Gujarati
+                        </label>
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="Bengali" style="margin-right: 8px;"> 🇮🇳 Bengali
+                        </label>
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="Punjabi" style="margin-right: 8px;"> 🇮🇳 Punjabi
+                        </label>
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="English" style="margin-right: 8px;"> 🇬🇧 English
+                        </label>
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="Spanish" style="margin-right: 8px;"> 🇪🇸 Spanish
+                        </label>
+                        <label style="font-weight: 500; font-size: 14px; margin: 0; display: flex; align-items: center;">
+                            <input type="checkbox" name="languages" value="French" style="margin-right: 8px;"> 🇫🇷 French
+                        </label>
+                    </div>
+                    <span class="helper-text" style="margin-top: 12px;">
+                        💡 Check one or more languages. You can pick multiple at once!
+                    </span>
+                </div>
+
+                <!-- Step 3: Voice Gender -->
+                <div class="form-group">
+                    <span class="step-counter">Step 3</span>
+                    <label for="gender">
+                        <span class="label-icon">🎤</span>
+                        Voice Gender Preference
+                    </label>
+                    <select id="gender" name="gender" required>
+                        <option value="">-- Select Voice Gender --</option>
+                        <option value="male">🎤 Male Voice</option>
+                        <option value="female">👩 Female Voice</option>
+                    </select>
+                    <span class="helper-text">
+                        💡 Choose the voice style you prefer
+                    </span>
+                </div>
+
+                <!-- Step 4: Submit -->
+                <div class="button-group">
+                    <button type="submit" class="btn-submit">
+                        ✨ Start Translation
+                    </button>
+                    <button type="reset" class="btn-clear">Clear</button>
+                </div>
+            </div>
+        </form>
+
+        <div id="status" class="status"></div>
+
+        <div id="responseBox" class="response-box">
+            <div class="response-box-title">📊 Results:</div>
+            <div id="videosContainer" class="videos-container" style="display: none;"></div>
+            <pre id="responseContent"></pre>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('translationForm');
+        const statusDiv = document.getElementById('status');
+        const responseBox = document.getElementById('responseBox');
+        const responseContent = document.getElementById('responseContent');
+        const submitBtn = form.querySelector('.btn-submit');
+
+        const WEBHOOK_URL = 'https://saschag.app.n8n.cloud/webhook/VIDEO_TRANSLATION_CONFIG_India';
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const videoUrl = document.getElementById('videoUrl').value;
+            const gender = document.getElementById('gender').value;
+            
+            // Get selected languages
+            const languageCheckboxes = document.querySelectorAll('input[name="languages"]:checked');
+            const languages = Array.from(languageCheckboxes).map(cb => cb.value).join(',');
+
+            // Validate inputs
+            if (!videoUrl || !languages || !gender) {
+                showStatus('⚠️ Please fill in all required fields', 'error');
+                return;
+            }
+
+            // Prepare payload
+            let payload = {
+                video_url: videoUrl,
+                language: languages,
+                gender: gender
+            };
+
+            // Send to webhook
+            await sendToWebhook(payload);
+        });
+
+        async function sendToWebhook(payload) {
+            submitBtn.disabled = true;
+            showStatus('<span class="loading-spinner"></span>Starting translation... Please wait', 'loading');
+            responseBox.classList.remove('show');
+
+            try {
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                console.log('Webhook Response:', {
+                    status: response.status,
+                    statusText: response.statusText,
+                    data: data
+                });
+
+                if (response.ok) {
+                    // Check if response is an array of video objects
+                    if (Array.isArray(data) && data.length > 0 && data[0].data) {
+                        showStatus('✅ Translation completed! Your videos are ready to download', 'success');
+                        displayVideoResults(data);
+                    } else {
+                        showStatus('<span class="loading-spinner"></span>Translation in progress... We will send the result shortly', 'loading');
+                        responseContent.textContent = JSON.stringify(data, null, 2);
+                    }
+                    responseBox.classList.add('show');
+                } else {
+                    showStatus('❌ Error (Status ' + response.status + '): ' + (data.message || data.error || 'Server error') + '\n\nTry again or contact support', 'error');
+                    responseContent.textContent = JSON.stringify({
+                        status: response.status,
+                        statusText: response.statusText,
+                        error: data,
+                        payload: payload,
+                        timestamp: new Date().toISOString()
+                    }, null, 2);
+                    responseBox.classList.add('show');
+                }
+
+            } catch (error) {
+                console.error('Webhook Error Details:', {
+                    message: error.message,
+                    stack: error.stack,
+                    payload: payload
+                });
+                showStatus('❌ Connection error: ' + error.message + '\n\nCheck your internet connection', 'error');
+                responseContent.textContent = JSON.stringify({
+                    error: error.message,
+                    details: 'Check browser console for more information',
+                    payload: payload
+                }, null, 2);
+                responseBox.classList.add('show');
+            } finally {
+                submitBtn.disabled = false;
+            }
+        }
+
+        function showStatus(message, type) {
+            statusDiv.innerHTML = message;
+            statusDiv.className = `status ${type}`;
+        }
+
+        function displayVideoResults(videos) {
+            const videosContainer = document.getElementById('videosContainer');
+            const responseContent = document.getElementById('responseContent');
+            
+            videosContainer.innerHTML = '';
+            videosContainer.style.display = 'grid';
+            responseContent.style.display = 'none';
+
+            videos.forEach((videoObj, index) => {
+                const videoUrl = videoObj.data;
+                const videoItem = document.createElement('div');
+                videoItem.className = 'video-item';
+                
+                const languageNames = ['Hindi,Telugu', 'Marathi,Punjabi', 'Tamil,Kannada', 'Bengali,Gujarati', 'Malayalam'];
+                const languageLabel = languageNames[index] || `Video ${index + 1}`;
+                
+                videoItem.innerHTML = `
+                    <video controls style="width: 100%; height: auto;">
+                        <source src="${videoUrl}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                    <div class="video-info">
+                        <div>
+                            <div class="video-label">🎬 ${languageLabel}</div>
+                            <div class="video-url">${videoUrl.substring(0, 50)}...</div>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="copy-link-btn" onclick="copyToClipboard('${videoUrl}')">📋 Copy Link</button>
+                            <button class="download-btn" onclick="downloadVideo('${videoUrl}', 'translation_${index + 1}.mp4')">⬇️ Download</button>
+                        </div>
+                    </div>
+                `;
+                
+                videosContainer.appendChild(videoItem);
+            });
+        }
+
+        function copyToClipboard(url) {
+            navigator.clipboard.writeText(url).then(() => {
+                alert('Link copied to clipboard!');
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+            });
+        }
+
+        function downloadVideo(url, filename) {
+            // Simple and reliable download method
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            
+            // Fallback: open in new tab after a short delay
+            setTimeout(() => {
+                window.open(url, '_blank');
+            }, 500);
+        }
+
+        // Auto-save form data
+        window.addEventListener('load', () => {
+            const savedData = localStorage.getItem('translationFormData');
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                document.getElementById('videoUrl').value = data.videoUrl || '';
+                document.getElementById('gender').value = data.gender || '';
+                
+                // Restore checked languages
+                if (data.languages && data.languages.length > 0) {
+                    data.languages.forEach(lang => {
+                        const checkbox = document.querySelector(`input[name="languages"][value="${lang}"]`);
+                        if (checkbox) checkbox.checked = true;
+                    });
+                }
+            }
+        });
+
+        // Save form data on change
+        form.addEventListener('change', () => {
+            const languageCheckboxes = document.querySelectorAll('input[name="languages"]:checked');
+            const selectedLanguages = Array.from(languageCheckboxes).map(cb => cb.value);
+            
+            const formData = {
+                videoUrl: document.getElementById('videoUrl').value,
+                gender: document.getElementById('gender').value,
+                languages: selectedLanguages
+            };
+            localStorage.setItem('translationFormData', JSON.stringify(formData));
+        });
+    </script>
+</body>
+</html>

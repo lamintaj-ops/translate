@@ -1,0 +1,1508 @@
+{
+  "name": "(India)Separate sound+translate language",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "={{ $json.vocals_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1232,
+        560
+      ],
+      "id": "be1a88ee-464e-43a0-8255-e2586312c85a",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/speech-to-text",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "xi-api-key",
+              "value": "sk_1e2241e98232bec040063ac611c0d9f5d0a6ddaa5cd15a8b"
+            },
+            {
+              "name": "Content-Type",
+              "value": "multipart/form-data"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model_id",
+              "value": "scribe_v1"
+            },
+            {
+              "name": "cloud_storage_url",
+              "value": "={{ $json.vocals_url }}"
+            },
+            {
+              "name": "tag_audio_events",
+              "value": "false"
+            },
+            {
+              "name": "diarize",
+              "value": "false"
+            },
+            {
+              "name": "timestamps_granularity",
+              "value": "word"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1424,
+        560
+      ],
+      "id": "65d8850d-5735-4ad0-8856-2b5bcf8a645f",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://translation.googleapis.com/language/translate/v2?key=AIzaSyAq6hfl7yds5cJ2fOcVpvjDvJCIk7HPAQA",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"q\": \"{{ $('HTTP Request1').item.json.text }}\", \n  \"target\": \"{{ $json.api_parameters.languageCode }}\",\n  \"format\": \"text\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1952,
+        624
+      ],
+      "id": "b5d9b3ad-09bf-47a0-b63d-1b7048d87173",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://texttospeech.googleapis.com/v1/text:synthesize",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "AIzaSyAq6hfl7yds5cJ2fOcVpvjDvJCIk7HPAQA"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"input\": {\n    \"text\": \"{{ $json.data.translations[0].translatedText }}\" \n  },\n  \"voice\": {\n    \"languageCode\": \"{{ $('Code in JavaScript6').item.json.api_parameters.languageCode }}\",\n    \"name\": \"{{ $('Code in JavaScript6').item.json.api_parameters.name }}\",\n    \"ssmlGender\": \"{{ $('Code in JavaScript6').item.json.api_parameters.ssmlGender }}\"\n  },\n  \"audioConfig\": {\n    \"audioEncoding\": \"MP3\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2112,
+        624
+      ],
+      "id": "2ee996c2-8374-46ad-820a-564f24d9d8df",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ดึง Base64 จาก Google\nconst audioContent = items[0].json.audioContent;\n\n// แปลงเป็น Binary Buffer\nconst binaryData = Buffer.from(audioContent, 'base64');\n\n// สร้าง Object เพื่อส่งต่อให้ Node อื่น (เช่น Upload)\nreturn [\n  {\n    json: {\n      success: true\n    },\n    binary: {\n      data: {\n        data: audioContent, // n8n จัดการ base64 ให้อัตโนมัติในส่วน binary\n        mimeType: 'audio/mpeg',\n        fileName: 'dubbed_audio.mp3',\n        fileExtension: 'mp3'\n      }\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        624
+      ],
+      "id": "57e5d7a5-3619-4164-ba8f-e51ba0d084af",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sync.api.cloudconvert.com/v2/jobs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxIiwianRpIjoiMGQ5NGY0NjMxY2VlZjY5MzU5NjE2ZjAzYWJjN2MxMjI1ODJiMmU0MDUzNDI3M2I2NTRhOTE5ODM0YTEzM2UxZGFiNGEwOGRhOTk5YzIyNzIiLCJpYXQiOjE3NjYzMDY5MzUuODkzNDU0LCJuYmYiOjE3NjYzMDY5MzUuODkzNDU1LCJleHAiOjQ5MjE5ODA1MzUuODg3ODI2LCJzdWIiOiI3MTQ4NzU1MSIsInNjb3BlcyI6WyJwcmVzZXQud3JpdGUiLCJwcmVzZXQucmVhZCIsIndlYmhvb2sud3JpdGUiLCJ3ZWJob29rLnJlYWQiLCJ0YXNrLndyaXRlIiwidGFzay5yZWFkIiwidXNlci53cml0ZSIsInVzZXIucmVhZCJdfQ.E_1OnzZhVB8FJ9kqicWHKjiFj6gNHS_cNXDD5RmNxiUXNcrr-mWBjv04Mf3LIVOlnXv3L4N80ED1hP0SYb1wsFNI4v0wfh0zWWG9t17uXtrWZ52hSQ1OlYNIByMmbFzFMFE_Umpo3qIT9xgK4TJmbXjh0XmgGg65GiVsuJJvINsjjTACcs3etwwoTRAaErPxo7XjGGfDBcrgJEsissEW3t14W4qrvPgOruItIBgiGSc-syeDwqr3UgjMofeoSTGb-Tju-jFhG7lSGcVfdMHKOUdJuU7Mc6quwoaeycY6QnXzScLn3rDMZDkMmkO0C1OidpVOCnpgfLvc394kLZEYriF7Fbe8pPyfBsP8Lu94sh31DVdxB4fgLJLpfP9AAyz8nQfbm5Ug8e3VssmTcsNooFCpiH78qhBrLdlnOLS_zEeSupH46X4Hk8zkKjVUCOfQwIUKkxXM_eI3oSMZmlm49xTRWfQXcNVRqM1jOgoXSmJu_9X8wm1-DWvvLhtLNbtanKeev5qNb7Ijhr88l910be5TPbPyIvx3xC05wS9YhJfjqqKC8BJcMrJqn0h87dWoeQiZR6GIqsAMLFSIeXbHNi7jcmTXkngui-Qxm6jsL6-IuzbLpYvpRLIb8cNmfs9Eas7ewKM3_lTSSebEaA26GXhTJ6lhrXm5sGLGQtJHl-Q"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"tasks\": {\n        \"import-1\": {\n            \"operation\": \"import/url\",\n            \"url\": \"{{ $json.video_url }}\"\n        },\n        \"convert-1\": {\n            \"operation\": \"convert\",\n            \"input\": \"import-1\",\n            \"output_format\": \"mp3\"\n        },\n        \"export-1\": {\n            \"operation\": \"export/url\",\n            \"input\": \"convert-1\"\n        }\n    }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        576,
+        352
+      ],
+      "id": "ca51de3c-1dee-40e9-9f40-4e0136f8d1a9",
+      "name": "HTTP Request15"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.data.tasks.find(task => task.name === 'export-1').result.files[0].url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        848,
+        352
+      ],
+      "id": "3a3f613d-19c4-425c-9b35-be0ef2e7a329",
+      "name": "Download"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gabaiutqmi-htdemucs-separator.hf.space/gradio_api/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "files",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e1efa95e-df3c-4b19-b93f-c9ac45618cbc",
+      "name": "Hugging Face Upload2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1040,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "hash",
+              "name": "session_hash",
+              "value": "={{ Math.random().toString(36).substring(2, 15) }}",
+              "type": "string"
+            },
+            {
+              "id": "file_path",
+              "name": "file_path",
+              "value": "={{ $json }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "96e8ace7-ad61-4d5a-88fc-971de54e126b",
+      "name": "Set Session Hash2",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gabaiutqmi-htdemucs-separator.hf.space/gradio_api/call/predict",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"data\": [\n    {\n      \"path\": \"{{ $('Set Session Hash2').item.json.file_path }}\",\n      \"url\": null,\n      \"orig_name\": \"input.wav\",\n      \"size\": null,\n      \"mime_type\": null,\n      \"is_stream\": false,\n      \"meta\": {\n        \"_type\": \"gradio.FileData\"\n      }\n    }\n  ],\n  \"event_data\": null,\n  \"fn_index\": 0,\n  \"session_hash\": \"{{ $('Set Session Hash2').item.json.session_hash }}\"\n}\n",
+        "options": {}
+      },
+      "id": "5615b195-9fa6-4820-8335-0176720fe710",
+      "name": "Join Queue2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1328,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://gabaiutqmi-htdemucs-separator.hf.space/gradio_api/queue/data",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "session_hash",
+              "value": "={{ $('Set Session Hash2').item.json.session_hash }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 600000
+        }
+      },
+      "id": "7d8f2f56-95d9-4085-99bc-331c30a66913",
+      "name": "Poll Status2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        224,
+        736
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.data || $json.raw_debug || \"\";\n\nconst lines = text\n  .split(\"\\n\")\n  .map(l => l.trim())\n  .filter(l => l.startsWith(\"data:\"))\n  .filter(l => l !== \"data:\");\n\nfor (const line of lines.reverse()) {\n  const payload = line.replace(/^data:\\s*/, \"\").trim();\n  try {\n    const obj = JSON.parse(payload);\n\n    if (obj.msg === \"process_completed\") {\n      return [{\n        json: {\n          done: true,\n          status: obj.success ? \"success\" : \"error\",\n          output: obj.output,\n          raw_debug: text\n        }\n      }];\n    }\n\n    if (obj.msg === \"unexpected_error\") {\n      return [{\n        json: {\n          done: true,\n          status: \"unexpected_error\",\n          message: obj.message,\n          raw_debug: text\n        }\n      }];\n    }\n  } catch {}\n}\n\nreturn [{ json: { done: false, status: \"pending\", raw_debug: text } }];\n"
+      },
+      "id": "9299ddfa-d864-4a23-9cf4-743d450840d9",
+      "name": "Parse Result2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "ba3d9143-bd92-40e2-be64-0c03607977b9",
+              "leftValue": "={{$json.done}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "96091f34-37ab-439c-8de9-d68b0a204658",
+      "name": "IF Done?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        592,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "seconds"
+      },
+      "id": "a87c4b89-62da-4ede-b35b-78c6c21adedf",
+      "name": "Wait 3s1",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [
+        736,
+        832
+      ],
+      "webhookId": "919d781d-d9ca-48c5-83c6-382c80779933"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.vocals_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "991da168-8fe4-4722-ac87-cfbc08b2d012",
+      "name": "Download Vocals2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1040,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.bg_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "500cdfbf-2e9e-432a-babe-b2290a1444a9",
+      "name": "Download Backing Track1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1040,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json.output.data || [];\n\n// หาโดยใช้ชื่อไฟล์ เผื่ออนาคตลำดับสลับ\nconst vocals = data.find(d => d.orig_name === 'vocals.mp3');\nconst bg = data.find(d => d.orig_name === 'no_vocals.mp3');\n\nreturn [\n  {\n    json: {\n      vocals_url: vocals?.url || null,\n      bg_url: bg?.url || null\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        640
+      ],
+      "id": "da525276-2dd9-4d6e-b700-b80ea385bb32",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://uguu.se/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "files[]",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "43e723ca-005b-4714-9e19-ecfebb579aa4",
+      "name": "HTTP Request - Create Dub1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1200,
+        720
+      ],
+      "notesInFlow": true,
+      "notes": "Creates a dubbing job from the provided source URL."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sync.api.cloudconvert.com/v2/jobs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxIiwianRpIjoiMGQ5NGY0NjMxY2VlZjY5MzU5NjE2ZjAzYWJjN2MxMjI1ODJiMmU0MDUzNDI3M2I2NTRhOTE5ODM0YTEzM2UxZGFiNGEwOGRhOTk5YzIyNzIiLCJpYXQiOjE3NjYzMDY5MzUuODkzNDU0LCJuYmYiOjE3NjYzMDY5MzUuODkzNDU1LCJleHAiOjQ5MjE5ODA1MzUuODg3ODI2LCJzdWIiOiI3MTQ4NzU1MSIsInNjb3BlcyI6WyJwcmVzZXQud3JpdGUiLCJwcmVzZXQucmVhZCIsIndlYmhvb2sud3JpdGUiLCJ3ZWJob29rLnJlYWQiLCJ0YXNrLndyaXRlIiwidGFzay5yZWFkIiwidXNlci53cml0ZSIsInVzZXIucmVhZCJdfQ.E_1OnzZhVB8FJ9kqicWHKjiFj6gNHS_cNXDD5RmNxiUXNcrr-mWBjv04Mf3LIVOlnXv3L4N80ED1hP0SYb1wsFNI4v0wfh0zWWG9t17uXtrWZ52hSQ1OlYNIByMmbFzFMFE_Umpo3qIT9xgK4TJmbXjh0XmgGg65GiVsuJJvINsjjTACcs3etwwoTRAaErPxo7XjGGfDBcrgJEsissEW3t14W4qrvPgOruItIBgiGSc-syeDwqr3UgjMofeoSTGb-Tju-jFhG7lSGcVfdMHKOUdJuU7Mc6quwoaeycY6QnXzScLn3rDMZDkMmkO0C1OidpVOCnpgfLvc394kLZEYriF7Fbe8pPyfBsP8Lu94sh31DVdxB4fgLJLpfP9AAyz8nQfbm5Ug8e3VssmTcsNooFCpiH78qhBrLdlnOLS_zEeSupH46X4Hk8zkKjVUCOfQwIUKkxXM_eI3oSMZmlm49xTRWfQXcNVRqM1jOgoXSmJu_9X8wm1-DWvvLhtLNbtanKeev5qNb7Ijhr88l910be5TPbPyIvx3xC05wS9YhJfjqqKC8BJcMrJqn0h87dWoeQiZR6GIqsAMLFSIeXbHNi7jcmTXkngui-Qxm6jsL6-IuzbLpYvpRLIb8cNmfs9Eas7ewKM3_lTSSebEaA26GXhTJ6lhrXm5sGLGQtJHl-Q"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"tasks\": {\n    \"import-video\": {\n      \"operation\": \"import/url\",\n      \"url\": \"{{ $json.video_url }}\",\n      \"filename\": \"video.mp4\"\n    },\n    \"import-audio\": {\n      \"operation\": \"import/url\",\n      \"url\": \"{{ $json.audio_url }}\",\n      \"filename\": \"audio.mp3\"\n    },\n    \"merge-step\": {\n      \"operation\": \"command\",\n      \"engine\": \"ffmpeg\",\n      \"input\": [\n        \"import-video\",\n        \"import-audio\"\n      ],\n      \"command\": \"ffmpeg\",\n      \"arguments\": \"-i /input/import-video/video.mp4 -i /input/import-audio/audio.mp3 -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -af apad -shortest /output/output.mp4\"\n    },\n    \"export-final\": {\n      \"operation\": \"export/url\",\n      \"input\": \"merge-step\"\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3552,
+        592
+      ],
+      "id": "99d75bdb-3cae-4615-94aa-092c36f8a3ae",
+      "name": "HTTP Request18"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2992,
+        480
+      ],
+      "id": "0d6723c6-5f39-4cb6-ae92-06def4a746fc",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.cloudconvert.com/v2/tasks/{{ $json.data.tasks[0].id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxIiwianRpIjoiMGQ5NGY0NjMxY2VlZjY5MzU5NjE2ZjAzYWJjN2MxMjI1ODJiMmU0MDUzNDI3M2I2NTRhOTE5ODM0YTEzM2UxZGFiNGEwOGRhOTk5YzIyNzIiLCJpYXQiOjE3NjYzMDY5MzUuODkzNDU0LCJuYmYiOjE3NjYzMDY5MzUuODkzNDU1LCJleHAiOjQ5MjE5ODA1MzUuODg3ODI2LCJzdWIiOiI3MTQ4NzU1MSIsInNjb3BlcyI6WyJwcmVzZXQud3JpdGUiLCJwcmVzZXQucmVhZCIsIndlYmhvb2sud3JpdGUiLCJ3ZWJob29rLnJlYWQiLCJ0YXNrLndyaXRlIiwidGFzay5yZWFkIiwidXNlci53cml0ZSIsInVzZXIucmVhZCJdfQ.E_1OnzZhVB8FJ9kqicWHKjiFj6gNHS_cNXDD5RmNxiUXNcrr-mWBjv04Mf3LIVOlnXv3L4N80ED1hP0SYb1wsFNI4v0wfh0zWWG9t17uXtrWZ52hSQ1OlYNIByMmbFzFMFE_Umpo3qIT9xgK4TJmbXjh0XmgGg65GiVsuJJvINsjjTACcs3etwwoTRAaErPxo7XjGGfDBcrgJEsissEW3t14W4qrvPgOruItIBgiGSc-syeDwqr3UgjMofeoSTGb-Tju-jFhG7lSGcVfdMHKOUdJuU7Mc6quwoaeycY6QnXzScLn3rDMZDkMmkO0C1OidpVOCnpgfLvc394kLZEYriF7Fbe8pPyfBsP8Lu94sh31DVdxB4fgLJLpfP9AAyz8nQfbm5Ug8e3VssmTcsNooFCpiH78qhBrLdlnOLS_zEeSupH46X4Hk8zkKjVUCOfQwIUKkxXM_eI3oSMZmlm49xTRWfQXcNVRqM1jOgoXSmJu_9X8wm1-DWvvLhtLNbtanKeev5qNb7Ijhr88l910be5TPbPyIvx3xC05wS9YhJfjqqKC8BJcMrJqn0h87dWoeQiZR6GIqsAMLFSIeXbHNi7jcmTXkngui-Qxm6jsL6-IuzbLpYvpRLIb8cNmfs9Eas7ewKM3_lTSSebEaA26GXhTJ6lhrXm5sGLGQtJHl-Q"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3712,
+        592
+      ],
+      "id": "b71dea92-197a-4d53-bedc-ebfbe1873b12",
+      "name": "HTTP Request19"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.data.result.files[0].url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3856,
+        592
+      ],
+      "id": "2cbd56a0-4c80-4066-af0c-8ff355a319aa",
+      "name": "HTTP Request4"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        5328,
+        704
+      ],
+      "id": "b222d8fb-f869-4fd7-8058-a55579dbe17d",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://litterbox.catbox.moe/resources/internals/api.php",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "reqtype",
+              "value": "fileupload"
+            },
+            {
+              "name": "time",
+              "value": "1h"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "fileToUpload",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dce9a853-2fad-4999-a098-28fe63f09930",
+      "name": "HTTP Request - Create Dub39",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        4048,
+        592
+      ],
+      "notesInFlow": true,
+      "notes": "Creates a dubbing job from the provided source URL."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sync.api.cloudconvert.com/v2/jobs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxIiwianRpIjoiMGQ5NGY0NjMxY2VlZjY5MzU5NjE2ZjAzYWJjN2MxMjI1ODJiMmU0MDUzNDI3M2I2NTRhOTE5ODM0YTEzM2UxZGFiNGEwOGRhOTk5YzIyNzIiLCJpYXQiOjE3NjYzMDY5MzUuODkzNDU0LCJuYmYiOjE3NjYzMDY5MzUuODkzNDU1LCJleHAiOjQ5MjE5ODA1MzUuODg3ODI2LCJzdWIiOiI3MTQ4NzU1MSIsInNjb3BlcyI6WyJwcmVzZXQud3JpdGUiLCJwcmVzZXQucmVhZCIsIndlYmhvb2sud3JpdGUiLCJ3ZWJob29rLnJlYWQiLCJ0YXNrLndyaXRlIiwidGFzay5yZWFkIiwidXNlci53cml0ZSIsInVzZXIucmVhZCJdfQ.E_1OnzZhVB8FJ9kqicWHKjiFj6gNHS_cNXDD5RmNxiUXNcrr-mWBjv04Mf3LIVOlnXv3L4N80ED1hP0SYb1wsFNI4v0wfh0zWWG9t17uXtrWZ52hSQ1OlYNIByMmbFzFMFE_Umpo3qIT9xgK4TJmbXjh0XmgGg65GiVsuJJvINsjjTACcs3etwwoTRAaErPxo7XjGGfDBcrgJEsissEW3t14W4qrvPgOruItIBgiGSc-syeDwqr3UgjMofeoSTGb-Tju-jFhG7lSGcVfdMHKOUdJuU7Mc6quwoaeycY6QnXzScLn3rDMZDkMmkO0C1OidpVOCnpgfLvc394kLZEYriF7Fbe8pPyfBsP8Lu94sh31DVdxB4fgLJLpfP9AAyz8nQfbm5Ug8e3VssmTcsNooFCpiH78qhBrLdlnOLS_zEeSupH46X4Hk8zkKjVUCOfQwIUKkxXM_eI3oSMZmlm49xTRWfQXcNVRqM1jOgoXSmJu_9X8wm1-DWvvLhtLNbtanKeev5qNb7Ijhr88l910be5TPbPyIvx3xC05wS9YhJfjqqKC8BJcMrJqn0h87dWoeQiZR6GIqsAMLFSIeXbHNi7jcmTXkngui-Qxm6jsL6-IuzbLpYvpRLIb8cNmfs9Eas7ewKM3_lTSSebEaA26GXhTJ6lhrXm5sGLGQtJHl-Q"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"tasks\": {\n    \"import-dubbed-video\": {\n      \"operation\": \"import/url\",\n      \"url\": \"{{ $json.video_url }}\",\n      \"filename\": \"video_with_vocals.mp4\"\n    },\n    \"import-bg-music\": {\n      \"operation\": \"import/url\",\n      \"url\": \"{{ $json.audio_url }}\",\n      \"filename\": \"background.mp3\"\n    },\n    \"merge-step\": {\n  \"operation\": \"command\",\n  \"engine\": \"ffmpeg\",\n  \"input\": [\n    \"import-dubbed-video\",\n    \"import-bg-music\"\n  ],\n  \"command\": \"ffmpeg\",\n  \"arguments\": \"-i /input/import-dubbed-video/video_with_vocals.mp4 -i /input/import-bg-music/background.mp3 -filter_complex \\\"[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=2[a]\\\" -map 0:v:0 -map \\\"[a]\\\" -c:v copy -c:a aac -shortest /output/output.mp4\"\n},\n    \"export-final\": {\n      \"operation\": \"export/url\",\n      \"input\": \"merge-step\"\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        4432,
+        992
+      ],
+      "id": "6c0d14da-f11c-4379-a915-1862691b3a75",
+      "name": "HTTP Request29"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.cloudconvert.com/v2/tasks/{{ $json.data.tasks[0].id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxIiwianRpIjoiMGQ5NGY0NjMxY2VlZjY5MzU5NjE2ZjAzYWJjN2MxMjI1ODJiMmU0MDUzNDI3M2I2NTRhOTE5ODM0YTEzM2UxZGFiNGEwOGRhOTk5YzIyNzIiLCJpYXQiOjE3NjYzMDY5MzUuODkzNDU0LCJuYmYiOjE3NjYzMDY5MzUuODkzNDU1LCJleHAiOjQ5MjE5ODA1MzUuODg3ODI2LCJzdWIiOiI3MTQ4NzU1MSIsInNjb3BlcyI6WyJwcmVzZXQud3JpdGUiLCJwcmVzZXQucmVhZCIsIndlYmhvb2sud3JpdGUiLCJ3ZWJob29rLnJlYWQiLCJ0YXNrLndyaXRlIiwidGFzay5yZWFkIiwidXNlci53cml0ZSIsInVzZXIucmVhZCJdfQ.E_1OnzZhVB8FJ9kqicWHKjiFj6gNHS_cNXDD5RmNxiUXNcrr-mWBjv04Mf3LIVOlnXv3L4N80ED1hP0SYb1wsFNI4v0wfh0zWWG9t17uXtrWZ52hSQ1OlYNIByMmbFzFMFE_Umpo3qIT9xgK4TJmbXjh0XmgGg65GiVsuJJvINsjjTACcs3etwwoTRAaErPxo7XjGGfDBcrgJEsissEW3t14W4qrvPgOruItIBgiGSc-syeDwqr3UgjMofeoSTGb-Tju-jFhG7lSGcVfdMHKOUdJuU7Mc6quwoaeycY6QnXzScLn3rDMZDkMmkO0C1OidpVOCnpgfLvc394kLZEYriF7Fbe8pPyfBsP8Lu94sh31DVdxB4fgLJLpfP9AAyz8nQfbm5Ug8e3VssmTcsNooFCpiH78qhBrLdlnOLS_zEeSupH46X4Hk8zkKjVUCOfQwIUKkxXM_eI3oSMZmlm49xTRWfQXcNVRqM1jOgoXSmJu_9X8wm1-DWvvLhtLNbtanKeev5qNb7Ijhr88l910be5TPbPyIvx3xC05wS9YhJfjqqKC8BJcMrJqn0h87dWoeQiZR6GIqsAMLFSIeXbHNi7jcmTXkngui-Qxm6jsL6-IuzbLpYvpRLIb8cNmfs9Eas7ewKM3_lTSSebEaA26GXhTJ6lhrXm5sGLGQtJHl-Q"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        4592,
+        992
+      ],
+      "id": "412cdf23-3153-453b-9add-d1e1b1a238c0",
+      "name": "HTTP Request30"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.data.result.files[0].url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        4736,
+        992
+      ],
+      "id": "4f07ac10-dcd2-4f3d-aa4d-39a297964d38",
+      "name": "HTTP Request14"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ดึงข้อมูลทั้งหมดที่เข้ามา\nconst items = $input.all();\n\n// สร้างตัวแปรเก็บ Video และ Audio\nconst videoUrls = [];\nlet audioUrl = null;\n\n// 1. วนลูปแยกประเภทไฟล์\nfor (const item of items) {\n    // ตรวจสอบกรณีไฟล์มาในรูปแบบ item.json.data (เช่นไฟล์วิดีโอในภาพของคุณ)\n    if (item.json.data && typeof item.json.data === 'string') {\n        const url = item.json.data;\n        if (url.toLowerCase().endsWith('.mp4')) {\n            videoUrls.push(url);\n        }\n    }\n\n    // ตรวจสอบกรณีไฟล์มาในรูปแบบ item.json.files (เช่นไฟล์เสียงของคุณ)\n    if (item.json.files && item.json.files.length > 0) {\n        const fileData = item.json.files[0];\n        const url = fileData.url;\n        const filename = (fileData.filename || url).toLowerCase();\n\n        if (filename.endsWith('.mp4')) {\n            // ป้องกันการเก็บ URL ซ้ำถ้ามันมาทั้งสองที่\n            if (!videoUrls.includes(url)) videoUrls.push(url);\n        } \n        else if (filename.endsWith('.mp3')) {\n            audioUrl = url;\n        }\n    }\n}\n\n// 2. ดึง Metadata จาก Webhook\nlet webhookData = {};\ntry {\n    // แนะนำให้ใช้ .first() เพื่อความชัวร์\n    webhookData = $('Webhook1').first().json.body || {};\n} catch(e) {}\n\n// 3. สร้าง Output\nreturn videoUrls.map((vUrl, index) => {\n    return {\n        json: {\n            video_url: vUrl,\n            audio_url: audioUrl,\n            language: webhookData.language || \"not specified\",\n            email: webhookData.email || \"no-email\",\n            gender: webhookData.gender || \"not specified\",\n            file_sequence: index + 1 \n        }\n    };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3776,
+        976
+      ],
+      "id": "6b56b764-9f61-46dd-b51f-7d991777b6b7",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3520,
+        976
+      ],
+      "id": "2e099ea3-633d-4c28-b1ee-ba3cd9dbdda3",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "content": "## Separate sound",
+        "height": 768,
+        "width": 1456
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        288
+      ],
+      "id": "f4be80c0-0e56-4b18-a771-264774d993de",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4224,
+        976
+      ],
+      "id": "80031c0e-ed9c-4b56-939b-4622c039f454",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "name": "Replace Me",
+      "typeVersion": 1,
+      "position": [
+        5120,
+        992
+      ],
+      "id": "9cf02df1-ac58-47fb-bf5a-43561d3af8d1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $node[\"Merge1\"].json[\"data\"] }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Connection",
+              "value": "close"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "Data"
+            }
+          },
+          "timeout": 3000000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5712,
+        944
+      ],
+      "id": "cf2d59af-6640-48c1-ab8c-12a2e145b74b",
+      "name": "Download3",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      video_url: $input.first().json.body.video_url,\n      filename: $json.body.filename,\n      language: $input.first().json.body.language,\n      email: $input.first().json.body['e-mail']\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        352
+      ],
+      "id": "e94e2a98-c232-468a-acef-93956769ce6f",
+      "name": "Code in JavaScript7"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "VIDEO_TRANSLATION_CONFIG_India",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -48,
+        352
+      ],
+      "id": "bd7737f6-92e4-4ce7-89dd-2b5b2d5b11c5",
+      "name": "Webhook1",
+      "webhookId": "6c7210ff-901e-45a1-9a5b-578ffb338973"
+    },
+    {
+      "parameters": {
+        "url": "https://columbiapicturesaquaverse.canto.global/api/v1/upload/setting",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer e8c3327f14bf4df4a810a5c12237d793"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        5504,
+        944
+      ],
+      "id": "dbbb2619-529b-4382-9d32-f551761d51d0",
+      "name": "HTTP Request5"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "={{ $json.key }}"
+            },
+            {
+              "name": "acl",
+              "value": "={{ $json.acl }}"
+            },
+            {
+              "name": "AWSAccessKeyId",
+              "value": "={{ $json.AWSAccessKeyId }}"
+            },
+            {
+              "name": "Policy",
+              "value": "={{ $json.Policy }}"
+            },
+            {
+              "name": "Signature",
+              "value": "={{ $json.Signature }}"
+            },
+            {
+              "name": "x-amz-meta-file_name",
+              "value": "={{ $('HTTP Request15').first().json.data.tasks[0].result.files[0].filename.replace(/\\.[^/.]+$/, \"\") }}_{{ $('Code in JavaScript8').item.json.language }}.mp4"
+            },
+            {
+              "name": "x-amz-meta-tag"
+            },
+            {
+              "name": "x-amz-meta-scheme",
+              "value": "video"
+            },
+            {
+              "name": "x-amz-meta-id"
+            },
+            {
+              "name": "x-amz-meta-album_id",
+              "value": "KJGAJ"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "Data"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        5936,
+        944
+      ],
+      "id": "e8c3f3bf-375e-4ca8-933c-a5114601626b",
+      "name": "HTTP Request6"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. ดึงข้อมูล Input\nconst webhookData = $('Webhook1').first().json.body;\nconst inputData = webhookData || $('Webhook1').first().json;\n\n// 2. แยกภาษา (Split) ออกเป็น Array\n// ถ้าส่งมา \"Hindi, Tamil\" -> จะได้ [\"Hindi\", \"Tamil\"]\nconst rawLanguages = (inputData.language || \"English\").split(',');\n\n// 3. Database ภาษา (เหมือนเดิม)\nconst voiceDirectory = {\n  \"afrikaans\": { code: \"af-ZA\", voices: { female: \"af-ZA-Standard-A\", male: \"af-ZA-Standard-A\" } },\n  \"arabic\": { code: \"ar-XA\", voices: { female: \"ar-XA-Standard-A\", male: \"ar-XA-Standard-B\" } },\n  \"bengali\": { code: \"bn-IN\", voices: { female: \"bn-IN-Standard-A\", male: \"bn-IN-Standard-B\" } },\n  \"chinese\": { code: \"zh-CN\", voices: { female: \"zh-CN-Standard-A\", male: \"zh-CN-Standard-B\" } },\n  \"english\": { code: \"en-US\", voices: { female: \"en-US-Standard-A\", male: \"en-US-Standard-B\" } },\n  \"french\": { code: \"fr-FR\", voices: { female: \"fr-FR-Standard-A\", male: \"fr-FR-Standard-B\" } },\n  \"german\": { code: \"de-DE\", voices: { female: \"de-DE-Standard-A\", male: \"de-DE-Standard-B\" } },\n  \"hindi\": { code: \"hi\", voices: { female: \"hi-IN-Standard-A\", male: \"hi-IN-Standard-B\" } },\n  \"indonesian\": { code: \"id-ID\", voices: { female: \"id-ID-Standard-A\", male: \"id-ID-Standard-B\" } },\n  \"japanese\": { code: \"ja-JP\", voices: { female: \"ja-JP-Standard-A\", male: \"ja-JP-Standard-C\" } },\n  \"korean\": { code: \"ko-KR\", voices: { female: \"ko-KR-Standard-A\", male: \"ko-KR-Standard-C\" } },\n  \"russian\": { code: \"ru-RU\", voices: { female: \"ru-RU-Standard-A\", male: \"ru-RU-Standard-B\" } },\n  \"spanish\": { code: \"es-ES\", voices: { female: \"es-ES-Standard-A\", male: \"es-ES-Standard-B\" } },\n  \"tamil\": { code: \"ta\", voices: { female: \"ta-IN-Standard-A\", male: \"ta-IN-Standard-B\" } },\n  \"thai\": { code: \"th-TH\", voices: { female: \"th-TH-Standard-A\", male: \"th-TH-Standard-A\" } },\n  \"vietnamese\": { code: \"vi-VN\", voices: { female: \"vi-VN-Standard-A\", male: \"vi-VN-Standard-B\" } },\n  \"punjabi\": { code: \"pa\", voices: { female: \"pa-IN-Standard-A\", male: \"pa-IN-Standard-B\" }},\n  \"kannada\": { code: \"kn\",voices: { female: \"kn-IN-Standard-A\", male: \"kn-IN-Standard-B\" } },\n  \"telugu\": { code: \"te\",voices: { female: \"te-IN-Standard-A\", male: \"te-IN-Standard-B\" } },\n  \"marathi\": { code: \"mr\",voices: { female: \"mr-IN-Standard-A\", male: \"mr-IN-Standard-B\" } },\n  \"malayalam\": { code: \"ml\", voices: { female: \"ml-IN-Standard-A\", male: \"ml-IN-Standard-B\" }}\n\n};\n\n// 4. วนลูปสร้าง Output ตามจำนวนภาษา\nconst results = rawLanguages.map(lang => {\n    const currentLangName = lang.trim();\n    const lookupKey = currentLangName.toLowerCase();\n    const selectedLang = voiceDirectory[lookupKey];\n    \n    // Default Values\n    let langCode = \"en-US\";\n    let voice = \"en-US-Standard-A\";\n    let gender = \"FEMALE\";\n\n    if (selectedLang) {\n        const inputGender = (inputData.gender || \"FEMALE\").toLowerCase();\n        const isMale = inputGender.includes(\"male\") && !inputGender.includes(\"fe\");\n        \n        langCode = selectedLang.code;\n        gender = isMale ? \"MALE\" : \"FEMALE\";\n        voice = isMale ? selectedLang.voices.male : selectedLang.voices.female;\n        \n        if (!voice) {\n            voice = selectedLang.voices.female;\n            gender = \"FEMALE\";\n        }\n    }\n\n    // Return Object สำหรับแต่ละภาษา\n    return {\n        json: {\n            ...inputData, // ส่งข้อมูลเดิมไปด้วย\n            current_lang_name: currentLangName, // ✅ ส่งชื่อภาษาไปใช้ตั้งชื่อไฟล์\n            api_parameters: {\n                languageCode: langCode,\n                name: voice,\n                ssmlGender: gender\n            }\n        }\n    };\n});\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        560
+      ],
+      "id": "2ddd92f6-ab2e-4189-acfa-42c11d778cde",
+      "name": "Code in JavaScript6"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://uguu.se/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "files[]",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "02c70bb3-f6e8-4da3-8e8d-b19e9001a1c9",
+      "name": "HTTP Request - Create Dub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        2464,
+        624
+      ],
+      "notesInFlow": true,
+      "notes": "Creates a dubbing job from the provided source URL."
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1792,
+        560
+      ],
+      "id": "ff168b00-37bb-40e4-aa2e-f7f67aa3ca10",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "name": "Replace Me1",
+      "typeVersion": 1,
+      "position": [
+        2704,
+        624
+      ],
+      "id": "b427e922-796c-431c-8ed8-c6db039c7d45"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. ดึงข้อมูลทั้งหมดเข้ามา\nconst items = $input.all();\n\n// 2. ค้นหา Item ที่เป็น \"ต้นฉบับ\" (ที่มี video_url และรายชื่อภาษา)\n// ปกติจะเป็นตัวแรกสุด หรือตัวที่มี key 'video_url'\nconst masterItem = items.find(item => item.json.video_url);\n\nif (!masterItem) {\n  throw new Error(\"หาไฟล์วิดีโอต้นฉบับไม่เจอครับ\");\n}\n\nconst videoUrl = masterItem.json.video_url;\nconst email = masterItem.json.email;\n// แยกรายชื่อภาษาออกมาเป็น Array: [\"Hindi\", \"Tamil\"]\nconst languages = (masterItem.json.language || \"\").split(','); \n\n// 3. ค้นหา Item ที่เป็น \"ไฟล์เสียง\" (ที่มี key 'files')\nconst audioItems = items.filter(item => item.json.files && item.json.files.length > 0);\n\n// 4. วนลูปจับคู่ (Map) เสียงแต่ละไฟล์ เข้ากับวิดีโอเดิม\nconst results = audioItems.map((audioItem, index) => {\n  // ดึง URL ไฟล์เสียง\n  const audioUrl = audioItem.json.files[0].url;\n  \n  // พยายามระบุว่าเสียงนี้คือภาษาอะไร (โดยดูจากลำดับ index)\n  // ไฟล์ที่ 1 -> ภาษาที่ 1 (Hindi), ไฟล์ที่ 2 -> ภาษาที่ 2 (Tamil)\n  let currentLang = \"Unknown\";\n  if (index < languages.length) {\n    currentLang = languages[index].trim();\n  }\n\n  // สร้าง Output ก้อนใหม่\n  return {\n    json: {\n      video_url: videoUrl,     // วิดีโอตัวเดิม\n      audio_url: audioUrl,     // เสียงของภาษานั้นๆ\n      language: currentLang,   // ชื่อภาษา (เอาไว้ตั้งชื่อไฟล์)\n      email: email,            // ข้อมูลอื่นๆ ติดไปด้วย\n      id: index + 1            // ลำดับที่\n    }\n  };\n});\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3200,
+        480
+      ],
+      "id": "e7f39432-a94c-407e-a62a-7aef1488efdd",
+      "name": "Code in JavaScript8"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3408,
+        480
+      ],
+      "id": "58d16a7b-e9c7-4c88-9cfd-213c983e960b",
+      "name": "Loop Over Items2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://litterbox.catbox.moe/resources/internals/api.php",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "reqtype",
+              "value": "fileupload"
+            },
+            {
+              "name": "time",
+              "value": "1h"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "fileToUpload",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e486f653-1edf-48b9-bec0-92bb8904fea4",
+      "name": "HTTP Request - Create Dub40",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        4912,
+        992
+      ],
+      "notesInFlow": true,
+      "notes": "Creates a dubbing job from the provided source URL."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request15": {
+      "main": [
+        [
+          {
+            "node": "Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download": {
+      "main": [
+        [
+          {
+            "node": "Hugging Face Upload2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hugging Face Upload2": {
+      "main": [
+        [
+          {
+            "node": "Set Session Hash2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Session Hash2": {
+      "main": [
+        [
+          {
+            "node": "Join Queue2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Join Queue2": {
+      "main": [
+        [
+          {
+            "node": "Poll Status2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Status2": {
+      "main": [
+        [
+          {
+            "node": "Parse Result2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Result2": {
+      "main": [
+        [
+          {
+            "node": "IF Done?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Done?1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 3s1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 3s1": {
+      "main": [
+        [
+          {
+            "node": "Poll Status2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Vocals2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Backing Track1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Create Dub1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Download Vocals2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Download Backing Track1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Create Dub1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "HTTP Request18": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request19",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request19": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request4": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Create Dub39",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Create Dub39": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request29": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request30",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request30": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request14": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Create Dub40",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request29",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace Me": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download3": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript7": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request15",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request5": {
+      "main": [
+        [
+          {
+            "node": "Download3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Create Dub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript6": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Create Dub": {
+      "main": [
+        [
+          {
+            "node": "Replace Me1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace Me1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript8": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request18",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Create Dub40": {
+      "main": [
+        [
+          {
+            "node": "Replace Me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5e22ebd6-d0db-4141-813b-7fdb2b79e095",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2c6b17c3edc69d8a2d71344f02a8424e01450c25088937154a84b1bcb825f65f"
+  },
+  "id": "2xszNmSgNTDsH3ks",
+  "tags": []
+}
